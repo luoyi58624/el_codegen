@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:meta/meta_meta.dart' show Target, TargetKind;
 
+import 'number.dart';
+
 /// 对象序列化接口
 abstract interface class ElSerialize<T> {
   /// 将对象转换成字符串
@@ -25,7 +27,7 @@ abstract interface class ElSerializeModel<T> {
 // 内置一些默认的 Dart 对象序列化
 // =============================================================================
 
-/// 通用枚举序列化，按 [Enum.name] 编解码，免去为每个枚举手写 if 链：
+/// 通用枚举序列化，按 `Enum.name` 编解码，免去为每个枚举手写 if 链：
 /// ```dart
 /// @ElEnumSerialize(ThemeMode.values)
 /// final ThemeMode? themeMode;
@@ -50,7 +52,7 @@ class ElEnumSerialize<T extends Enum> implements ElSerialize<T> {
   }
 }
 
-/// DateTime 序列化（毫秒时间戳字符串），体积小、无时区歧义
+/// 以毫秒时间戳保存同一时刻，读取为本地时间。非法或越界的输入返回 null。
 @Target({TargetKind.field})
 class ElDateTimeSerialize implements ElSerialize<DateTime> {
   const ElDateTimeSerialize();
@@ -61,8 +63,13 @@ class ElDateTimeSerialize implements ElSerialize<DateTime> {
   @override
   DateTime? deserialize(String? str) {
     if (str == null) return null;
-    final ms = int.tryParse(str);
-    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+    final ms = JsonNumber.parseInt(str);
+    if (ms == null) return null;
+    try {
+      return DateTime.fromMillisecondsSinceEpoch(ms);
+    } on RangeError {
+      return null;
+    }
   }
 }
 
@@ -79,6 +86,7 @@ class ElDateTimeIso8601Serialize implements ElSerialize<DateTime> {
   DateTime? deserialize(String? str) => str == null ? null : DateTime.tryParse(str);
 }
 
+/// 使用整数微秒序列化时长，拒绝发生溢出或舍入的整数文本。
 @Target({TargetKind.field})
 class ElDurationSerialize implements ElSerialize<Duration> {
   const ElDurationSerialize();
@@ -89,7 +97,7 @@ class ElDurationSerialize implements ElSerialize<Duration> {
   @override
   Duration? deserialize(String? str) {
     if (str == null) return null;
-    final us = int.tryParse(str);
+    final us = JsonNumber.parseInt(str);
     return us == null ? null : Duration(microseconds: us);
   }
 }
@@ -132,7 +140,7 @@ class ElUint8ListSerialize implements ElSerialize<Uint8List> {
     if (str == null) return null;
     try {
       return base64Decode(str);
-    } catch (_) {
+    } on FormatException {
       return null;
     }
   }

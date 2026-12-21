@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart' show DeepCollectionEquality, ListEquality, MapEquality, SetEquality;
 
+import 'number.dart';
 import 'serialize.dart' show ElSerialize, ElSerializeModel;
 
 /// fromJson 类型转换错误的统一前缀。
@@ -70,35 +71,29 @@ class $ElGenUtil {
     return null;
   }
 
-  /// 读取 num 字段，支持 num 与可解析字符串。
+  /// 读取有限数值，不能精确表示的整数文本返回 null。
   static num? readNum(dynamic json, String key, [String? underlineKey]) {
     final value = _getJsonValue(json, key, underlineKey);
     if (value == null) return null;
-    if (value is num) return value;
-    return num.tryParse(value.toString());
+    if (value is num) return value.isFinite ? value : null;
+    return JsonNumber.parse(value.toString());
   }
 
-  /// 读取 int 字段，支持 num 与可解析字符串。
+  /// 读取有符号 64 位整数，小数向零截断，非有限数和越界值返回 null。
   static int? readInt(dynamic json, String key, [String? underlineKey]) {
-    final value = _getJsonValue(json, key, underlineKey);
+    final value = readNum(json, key, underlineKey);
     if (value == null) return null;
-    if (value is int) return value;
-    if (value is num) return value.toInt();
-    if (value is String) {
-      final v = num.tryParse(value.trim());
-      return v?.toInt();
-    }
-    return int.tryParse(value.toString().trim());
+    const limit = 9223372036854775808.0;
+    if (value is double && (value < -limit || value >= limit)) return null;
+    return value.toInt();
   }
 
   /// 读取 double 字段，支持 num 与可解析字符串。
   static double? readDouble(dynamic json, String key, [String? underlineKey]) {
     final value = _getJsonValue(json, key, underlineKey);
     if (value == null) return null;
-    if (value is double) return value;
-    if (value is num) return value.toDouble();
-    if (value is String) return double.tryParse(value.trim());
-    return double.tryParse(value.toString().trim());
+    final result = value is num ? value.toDouble() : double.tryParse(value.toString());
+    return result != null && result.isFinite ? result : null;
   }
 
   /// 读取 bool 字段，支持 bool、num、`0/1` 与 bool 字符串。
@@ -106,7 +101,7 @@ class $ElGenUtil {
     final value = _getJsonValue(json, key, underlineKey);
     if (value == null) return null;
     if (value is bool) return value;
-    if (value is num) return value != 0;
+    if (value is num) return value.isFinite ? value != 0 : null;
     final s = value.toString().trim().toLowerCase();
     if (s == '1') return true;
     if (s == '0') return false;

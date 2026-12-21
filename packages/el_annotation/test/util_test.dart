@@ -61,6 +61,27 @@ void main() {
       expect($ElGenUtil.readInt(json, 'userId'), 12);
     });
 
+    test('数值解码拒绝非有限数和整数溢出，保留已有的小数截断语义', () {
+      for (final value in [double.nan, double.infinity, double.negativeInfinity, 'NaN', 'Infinity', '1e9999']) {
+        final json = {'n': value};
+        expect($ElGenUtil.readNum(json, 'n'), isNull);
+        expect($ElGenUtil.readDouble(json, 'n'), isNull);
+        expect($ElGenUtil.readInt(json, 'n'), isNull);
+        expect($ElGenUtil.readBool(json, 'n'), isNull);
+      }
+      expect($ElGenUtil.readInt({'n': '9223372036854775808'}, 'n'), isNull);
+      expect($ElGenUtil.readInt({'n': 1e60}, 'n'), isNull);
+      expect($ElGenUtil.readInt({'n': ' -2.9 '}, 'n'), -2);
+      expect($ElGenUtil.readInt({'n': '1e2'}, 'n'), 100);
+    });
+
+    test('JS 不将大整数文本静默转成相邻值', () {
+      const id = '9007199254740993';
+      expect($ElGenUtil.readInt({'id': id}, 'id'), isNull);
+      expect($ElGenUtil.readNum({'id': id}, 'id'), isNull);
+      expect(const ElDurationSerialize().deserialize(id), isNull);
+    }, testOn: 'js');
+
     test(r'readNum/readInt/readDouble 支持 num 和带空白字符串', () {
       final json = {'a': 1, 'b': ' 2 ', 'c': ' 1.25 '};
       expect($ElGenUtil.readNum(json, 'a'), 1);

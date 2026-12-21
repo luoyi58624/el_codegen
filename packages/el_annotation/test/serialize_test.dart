@@ -6,6 +6,20 @@ import 'package:test/test.dart';
 enum _Color { red, green, blue }
 
 void main() {
+  test('毫秒时间戳只接受有效范围，异常输入不打断整份模型的解码', () {
+    const codec = ElDateTimeSerialize();
+    expect(codec.deserialize('0')?.millisecondsSinceEpoch, 0);
+    for (final value in ['8640000000000001', '-8640000000000001', 'bad', null]) {
+      expect(codec.deserialize(value), isNull);
+    }
+  });
+
+  test('微秒时长拒绝整数溢出，不静默截断', () {
+    const codec = ElDurationSerialize();
+    expect(codec.deserialize('-23'), const Duration(microseconds: -23));
+    expect(codec.deserialize('9223372036854775808'), isNull);
+  });
+
   group('ElEnumSerialize', () {
     const s = ElEnumSerialize(_Color.values);
 
