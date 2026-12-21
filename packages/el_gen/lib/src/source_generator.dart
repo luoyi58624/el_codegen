@@ -5,6 +5,12 @@ class _SourceGenerator extends GeneratorForAnnotation<ElSourceGenerator> {
   @override
   Future<String> generate(LibraryReader library, BuildStep buildStep) async {
     final annotations = library.annotatedWith(typeChecker).toList();
+    if (annotations.isEmpty) return '';
+    // 手写 part 和主库共享顶层命名空间。重复构建时不要把先前生成的 getter 当作手写声明。
+    final declared = <String?>{
+      for (final item in library.element.children)
+        if (item.firstFragment.libraryFragment?.source.uri.path.endsWith('.g.dart') != true) item.name,
+    };
     final names = <String>{};
     for (final annotated in annotations) {
       final name = annotated.annotation.read('name').stringValue;
@@ -13,6 +19,13 @@ class _SourceGenerator extends GeneratorForAnnotation<ElSourceGenerator> {
           '`$name` 不是合法的 Dart 标识符。',
           element: annotated.element,
           todo: '请为 @ElSourceGenerator 提供合法且未重复的 getter 名称。',
+        );
+      }
+      if (declared.contains(name)) {
+        throw InvalidGenerationSourceError(
+          '同一 library 已有顶层声明 `$name`。',
+          element: annotated.element,
+          todo: '请为 @ElSourceGenerator 指定未占用的 getter 名称。',
         );
       }
       if (!names.add(name)) {

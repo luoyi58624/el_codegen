@@ -54,6 +54,31 @@ class Example {}
       expect(logs, contains(contains('不是合法的 Dart 标识符')));
     });
 
+    test('拒绝覆盖同一库中手写的顶层声明', () async {
+      final logs = <String>[];
+      final result = await testBuilder(
+        elSourceGeneratorBuilder(BuilderOptions.empty),
+        {
+          'generator_test|lib/conflict.dart': '''
+import 'package:el_annotation/el_annotation.dart';
+part 'conflict.g.dart';
+part 'manual.dart';
+@ElSourceGenerator('sampleCode')
+class Example {}
+''',
+          'generator_test|lib/manual.dart': '''
+part of 'conflict.dart';
+const sampleCode = 'original';
+''',
+        },
+        rootPackage: 'generator_test',
+        onLog: (record) => logs.add(record.toString()),
+        readerWriter: await createGeneratorReaderWriter(),
+      );
+      expect(result.succeeded, isFalse);
+      expect(logs, contains(contains('已有顶层声明 `sampleCode`')));
+    });
+
     test('拒绝同一 library 的重复输出名', () async {
       final logs = <String>[];
       final readerWriter = await createGeneratorReaderWriter();

@@ -1,3 +1,7 @@
+## Unreleased
+
+- 为源码 getter 预先检查主库和手写 part 的顶层声明；重名时定位到注解，不再生成冲突代码。
+
 ## 0.0.9
 
 - 注解和运行时支持改用 el_annotation，不再依赖 el_dart。
