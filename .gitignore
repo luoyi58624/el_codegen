@@ -1,0 +1,6 @@
+.dart_tool/
+.temp/
+.idea/
+build/
+coverage/
+pubspec.lock

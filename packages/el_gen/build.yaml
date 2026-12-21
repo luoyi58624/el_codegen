@@ -1,0 +1,50 @@
+builders:
+  theme:
+    import: package:el_gen/builder.dart
+    builder_factories:
+    - elThemeBuilder
+    build_extensions:
+      .dart:
+      - .g.part
+    auto_apply: dependents
+    build_to: cache
+    applies_builders:
+    - source_gen:combining_builder
+  model:
+    import: package:el_gen/builder.dart
+    builder_factories:
+    - elModelBuilder
+    build_extensions:
+      .dart:
+      - .g.part
+    auto_apply: dependents
+    build_to: cache
+    applies_builders:
+    - source_gen:combining_builder
+  source_generator:
+    import: package:el_gen/builder.dart
+    builder_factories:
+    - elSourceGeneratorBuilder
+    build_extensions:
+      .dart:
+      - .g.part
+    auto_apply: dependents
+    build_to: cache
+    applies_builders:
+    - source_gen:combining_builder
+targets:
+  $default:
+    builders:
+      el_gen:model:
+        generate_for:
+        - test/fixtures/models/**
+        enabled: true
+      el_gen:source_generator:
+        enabled: true
+        generate_for:
+        - test/fixtures/source_generator/source.dart
+      source_gen:combining_builder:
+        options:
+          build_extensions:
+            ^test/fixtures/models/{{}}.dart: test/fixtures/generates/models/{{}}.g.dart
+            ^test/fixtures/source_generator/{{}}.dart: test/fixtures/generates/source_generator/{{}}.g.dart
