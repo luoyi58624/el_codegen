@@ -15,7 +15,6 @@ export 'src/serialize.dart'
         ElBigIntSerialize,
         ElUint8ListSerialize;
 export 'src/source_generator.dart' show ElSourceGenerator;
-export 'src/theme.dart' show ElThemeGenerator;
 export 'src/util.dart' show $ElGenUtil;
 
 /// 生成的 copyWith 用此值区分省略参数和显式传入 null。

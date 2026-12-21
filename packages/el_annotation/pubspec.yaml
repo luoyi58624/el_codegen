@@ -1,5 +1,5 @@
 name: el_annotation
-description: Dart annotations, serialization contracts and lightweight runtime helpers for model, theme and source code generation with el_gen.
+description: Dart annotations, serialization contracts and lightweight runtime helpers for model and source code generation with el_gen.
 version: 0.0.1
 resolution: workspace
 

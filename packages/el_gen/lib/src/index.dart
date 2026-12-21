@@ -15,8 +15,7 @@ import 'package:el_annotation/el_annotation.dart'
         ElFieldEquality,
         ElSerialize,
         ElSerializeModel,
-        ElSourceGenerator,
-        ElThemeGenerator;
+        ElSourceGenerator;
 import 'package:meta/meta.dart';
 import 'package:source_gen/source_gen.dart';
 
@@ -25,7 +24,6 @@ part 'instance_methods.dart';
 part 'equality.dart';
 part 'model_generator.dart';
 part 'source_generator.dart';
-part 'theme_generator.dart';
 part 'utils.dart';
 
 /// 创建模型序列化、复制与合并代码的构建器。
@@ -39,9 +37,4 @@ Builder elModelBuilder(BuilderOptions options) {
 /// 创建把标记类源码生成为字符串 getter 的 builder。
 Builder elSourceGeneratorBuilder(BuilderOptions options) {
   return SharedPartBuilder([_SourceGenerator()], 'sourceGenerator');
-}
-
-/// 创建局部主题组件的构建器。
-Builder elThemeBuilder(BuilderOptions options) {
-  return SharedPartBuilder([const _ThemeGenerator()], 'theme_generator');
 }

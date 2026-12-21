@@ -7,7 +7,6 @@
 | [离线使用 Iconify 图标](#图标打包) | `el_gen:icons` | 构建产物中的 `packages/el_ui/assets/el_icons.json` |
 | [复制、合并、比较和序列化模型](#模型生成) | `el_gen:model` · `@ElModelGenerator` | 私有 mixin `_$类名` |
 | [在示例页展示类的源码](#源码提取) | `el_gen:source_generator` · `@ElSourceGenerator` | 返回源码的 `String` getter |
-| [为子树提供可合并的主题](#局部主题生成) | `el_gen:theme` · `@ElThemeGenerator` | 与 `*ThemeData` 对应的 `*Theme` 组件 |
 
 首次使用注解时，先完成 [Dart 代码生成配置](#dart-代码生成)。
 
@@ -102,7 +101,7 @@ final sameHome = ElIcon.iconify(homeId);                     // 不收集，但�
 
 ## Dart 代码生成
 
-在使用注解的包的 `pubspec.yaml` 中添加以下依赖。版本与本工作区一致。纯 Dart 包可直接使用模型和源码生成；局部主题示例还需要 Flutter 和 `el_ui`。
+在使用注解的包的 `pubspec.yaml` 中添加以下依赖。版本与本工作区一致。纯 Dart 包可直接使用模型和源码生成。
 
 ```yaml
 dependencies:
@@ -115,17 +114,15 @@ dev_dependencies:
 
 1. 解析依赖。本仓库在工作区根目录执行 `flutter pub get`。
 2. 主库导入 `package:el_annotation/el_annotation.dart`，声明 `part '文件名.g.dart';`。如果注解类写在 `part` 文件中，在所属主库声明生成的 `part`。
-3. 进入使用包执行 `dart run build_runner build`。三个生成器各写入缓存中的 `.g.part`，由 `source_gen:combining_builder` 合并成同库的 `.g.dart`。修改注解或生成器后重新生成，不要手改产物。
+3. 进入使用包执行 `dart run build_runner build`。两个生成器各写入缓存中的 `.g.part`，由 `source_gen:combining_builder` 合并成同库的 `.g.dart`。修改注解或生成器后重新生成，不要手改产物。
 
-[默认配置](build.yaml)会自动应用三个生成器。若只需部分功能，可在使用包的 `build.yaml` 限定输入。例如 [el_ui](https://github.com/luoyi58624/el/blob/HEAD/packages/el_ui/build.yaml) 只给 `lib/src/` 下的库生成模型和主题：
+[默认配置](build.yaml)会自动应用两个生成器。若只需部分功能，可在使用包的 `build.yaml` 限定输入。例如 [el_ui](https://github.com/luoyi58624/el/blob/HEAD/packages/el_ui/build.yaml) 只给 `lib/src/` 下的库生成模型：
 
 ```yaml
 targets:
   $default:
     builders:
       el_gen:model:
-        generate_for: [lib/src/**]
-      el_gen:theme:
         generate_for: [lib/src/**]
       el_gen:source_generator:
         enabled: false
@@ -221,38 +218,3 @@ class Sample {
 
 生成后读取 `sampleCode` 即可得到从 `class Sample` 到右花括号的原始声明，保留类内的格式和 `$name`，不包含类前的注释和注解，也不会执行示例。
 getter 名必须是合法且在同一库中唯一的 Dart 标识符。支持 [主库和 part](test/fixtures/source_generator/source.dart)；如果限制了 `generate_for`，应匹配主库，并确保没有像上面的 `el_ui` 配置那样禁用 `el_gen:source_generator`。
-
-## 局部主题生成
-
-`@ElThemeGenerator()` 为以 `ThemeData` 结尾的数据类生成对应的 Theme 组件，
-例如 `MenuThemeData` 生成 `MenuTheme`，不要求 `El` 前缀。
-主题通过 `InheritedTheme` 传递，支持嵌套合并与 Overlay 捕获。数据类统一声明
-本类型的 `static const defaultTheme`；`MenuTheme.of(context)` 未注入时返回它，
-`MenuTheme.maybeOf(context)` 未注入时返回 `null`。最外层将声明合并到默认主题，
-内层继续合并祖先主题；明暗外观使用 ElStyle 变体。
-
-```dart
-import 'package:el_annotation/el_annotation.dart'
-    show $absent, ElMergeModel, ElModelGenerator, ElFieldGenerator, ElThemeGenerator;
-import 'package:el_ui/views.dart' show ElStyle;
-import 'package:flutter/widgets.dart';
-
-part 'menu_theme.g.dart';
-
-@ElModelGenerator.copy()
-@ElThemeGenerator()
-class MenuThemeData with _$MenuThemeData {
-  const MenuThemeData({this.style});
-
-  static const defaultTheme = MenuThemeData();
-
-  @ElFieldGenerator(useMerge: true)
-  final ElStyle? style;
-}
-```
-
-ThemeData 只声明数据，复制、合并和相等性复用模型生成器；已有手写 `merge`
-也可以单独使用 `@ElThemeGenerator()`。字段的递归合并须显式标记
-`@ElFieldGenerator(useMerge: true)`，`copyWith` 仍整字段替换。
-
-生成后用 `MenuTheme(data: ..., child: ...)` 包裹子树，在子树中通过 `MenuTheme.of(context).style` 读取合并后的样式。主库须导入 Flutter widgets，供生成的 `StatelessWidget` 和 `InheritedTheme` 使用。
