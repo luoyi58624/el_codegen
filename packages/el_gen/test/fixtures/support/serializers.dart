@@ -15,6 +15,5 @@ class DurationUnits implements ElSerialize<Duration> {
   }
 
   @override
-  String? serialize(Duration? obj) =>
-      obj == null ? null : (obj.inMicroseconds ~/ scale).toString();
+  String? serialize(Duration? obj) => obj == null ? null : (obj.inMicroseconds ~/ scale).toString();
 }

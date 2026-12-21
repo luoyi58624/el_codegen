@@ -1,35 +1,19 @@
 part of 'index.dart';
 
-const TypeChecker _modelChecker = TypeChecker.typeNamed(
-  ElModelGenerator,
-  inPackage: 'el_annotation',
-);
-const TypeChecker _fieldChecker = TypeChecker.typeNamed(
-  ElFieldGenerator,
-  inPackage: 'el_annotation',
-);
-const TypeChecker _serializeModelChecker = TypeChecker.typeNamed(
-  ElSerializeModel,
-  inPackage: 'el_annotation',
-);
-const TypeChecker _serializeChecker = TypeChecker.typeNamed(
-  ElSerialize,
-  inPackage: 'el_annotation',
-);
+const TypeChecker _modelChecker = TypeChecker.typeNamed(ElModelGenerator, inPackage: 'el_annotation');
+const TypeChecker _fieldChecker = TypeChecker.typeNamed(ElFieldGenerator, inPackage: 'el_annotation');
+const TypeChecker _serializeModelChecker = TypeChecker.typeNamed(ElSerializeModel, inPackage: 'el_annotation');
+const TypeChecker _serializeChecker = TypeChecker.typeNamed(ElSerialize, inPackage: 'el_annotation');
 
 /// 输出合法的 Dart 字符串字面量，避免引号、换行与插值字符改变生成代码。
-String _dartStringLiteral(String value) =>
-    jsonEncode(value).replaceAll(r'$', r'\$');
+String _dartStringLiteral(String value) => jsonEncode(value).replaceAll(r'$', r'\$');
 
 /// 反射工具类
 class _MirrorUtils {
   _MirrorUtils._();
 
   /// 获取元素上声明的注解对象
-  static DartObject? getElFieldAnnotation(
-    TypeChecker checker,
-    Element element,
-  ) {
+  static DartObject? getElFieldAnnotation(TypeChecker checker, Element element) {
     try {
       return checker.firstAnnotationOfExact(element, throwOnUnresolved: false);
     } catch (_) {
@@ -41,10 +25,7 @@ class _MirrorUtils {
   static ConstructorElement getDefaultConstructor(ClassElement classElement) {
     final constructor = classElement.unnamedConstructor;
     if (constructor == null) {
-      throw InvalidGenerationSourceError(
-        '`${classElement.name}` 缺少无名构造，无法生成模型重建代码。',
-        element: classElement,
-      );
+      throw InvalidGenerationSourceError('`${classElement.name}` 缺少无名构造，无法生成模型重建代码。', element: classElement);
     }
     return constructor;
   }
@@ -55,8 +36,7 @@ class _MirrorUtils {
     bool visitSuper = false, // 是否收集 super 父类的字段
   }) {
     List<FieldElement> result = [];
-    final fields = _MirrorUtils.getDefaultConstructor(classElement)
-        .formalParameters;
+    final fields = _MirrorUtils.getDefaultConstructor(classElement).formalParameters;
     for (int i = 0; i < fields.length; i++) {
       final field = getField(classElement, fields[i], visitSuper: visitSuper);
       if (field != null) result.add(field);
@@ -117,11 +97,7 @@ class _MirrorUtils {
   }
 
   /// 使用递归深度遍历元素字段默认值
-  static dynamic deepGetFieldValue(
-    ConstantReader reader, [
-    Element? element,
-    bool? requireConst,
-  ]) {
+  static dynamic deepGetFieldValue(ConstantReader reader, [Element? element, bool? requireConst]) {
     if (reader.isNull) return null;
 
     if (element != null && hasSerializeModel(element)) {
@@ -129,8 +105,7 @@ class _MirrorUtils {
       final fields = _MirrorUtils.filterFields(classInfo);
       String content = '';
       for (var field in fields) {
-        content +=
-            "${field.name}: ${deepGetFieldValue(reader.read(field.name!), field.type.element, false)},";
+        content += "${field.name}: ${deepGetFieldValue(reader.read(field.name!), field.type.element, false)},";
       }
       content = "${classInfo.name}($content)";
       if (requireConst == true) {
@@ -146,35 +121,19 @@ class _MirrorUtils {
     }
     if (reader.isList) {
       return (reader.listValue)
-          .map(
-            (e) => deepGetFieldValue(
-              ConstantReader(e),
-              e.type?.element,
-              requireConst ?? true,
-            ),
-          )
+          .map((e) => deepGetFieldValue(ConstantReader(e), e.type?.element, requireConst ?? true))
           .toList();
     }
     if (reader.isSet) {
       return (reader.setValue)
-          .map(
-            (e) => deepGetFieldValue(
-              ConstantReader(e),
-              e.type?.element,
-              requireConst ?? true,
-            ),
-          )
+          .map((e) => deepGetFieldValue(ConstantReader(e), e.type?.element, requireConst ?? true))
           .toSet();
     }
     if (reader.isMap) {
       return (reader.mapValue).map(
         (k, v) => MapEntry(
           deepGetFieldValue(ConstantReader(k), k?.type?.element),
-          deepGetFieldValue(
-            ConstantReader(v),
-            v?.type?.element,
-            requireConst ?? true,
-          ),
+          deepGetFieldValue(ConstantReader(v), v?.type?.element, requireConst ?? true),
         ),
       );
     }

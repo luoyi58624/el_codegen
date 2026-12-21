@@ -16,23 +16,12 @@ bool runGeneratorTestsInDartVm(String testPath) {
     // build_runner 的解析器和 SDK summary 都需要普通 Dart isolate 的包配置。
     final configFile = File('.dart_tool/package_config.json').absolute;
     final config = jsonDecode(await configFile.readAsString()) as Map;
-    final flutter = (config['packages'] as List).singleWhere(
-      (package) => package['name'] == 'flutter',
-    );
-    final flutterPackage = Directory.fromUri(
-      configFile.uri.resolve(flutter['rootUri'] as String),
-    );
+    final flutter = (config['packages'] as List).singleWhere((package) => package['name'] == 'flutter');
+    final flutterPackage = Directory.fromUri(configFile.uri.resolve(flutter['rootUri'] as String));
     final dart = File.fromUri(
-      flutterPackage.parent.parent.uri.resolve(
-        'bin/cache/dart-sdk/bin/dart${Platform.isWindows ? '.exe' : ''}',
-      ),
+      flutterPackage.parent.parent.uri.resolve('bin/cache/dart-sdk/bin/dart${Platform.isWindows ? '.exe' : ''}'),
     );
-    final process = await Process.start(dart.path, [
-      'test',
-      testPath,
-      '--concurrency=1',
-      '--reporter=expanded',
-    ]);
+    final process = await Process.start(dart.path, ['test', testPath, '--concurrency=1', '--reporter=expanded']);
     final output = process.stdout.transform(utf8.decoder).join();
     final errors = process.stderr.transform(utf8.decoder).join();
     final exitCode = await process.exitCode.timeout(
@@ -49,10 +38,7 @@ bool runGeneratorTestsInDartVm(String testPath) {
 
 /// 复用真实依赖源码，并隔离测试包以免构建仓库内的其他模型。
 Future<TestReaderWriter> createGeneratorReaderWriter() async {
-  final readerWriter = TestReaderWriter(
-    rootPackage: 'generator_test',
-    flattenOutput: true,
-  );
+  final readerWriter = TestReaderWriter(rootPackage: 'generator_test', flattenOutput: true);
   (await _packageSources).forEach(readerWriter.testing.writeBytes);
   return readerWriter;
 }
@@ -60,8 +46,5 @@ Future<TestReaderWriter> createGeneratorReaderWriter() async {
 Future<Map<AssetId, List<int>>> _loadPackageSources() async {
   final readerWriter = TestReaderWriter();
   await readerWriter.testing.loadIsolateSources();
-  return {
-    for (final asset in readerWriter.testing.assets)
-      asset: readerWriter.testing.readBytes(asset),
-  };
+  return {for (final asset in readerWriter.testing.assets) asset: readerWriter.testing.readBytes(asset)};
 }

@@ -1,6 +1,8 @@
 name: el_gen
-description: El 模型与源码生成器。
+description: Dart builders for model serialization, copying, merging and source extraction, with an Iconify asset transformer for Flutter.
 version: 0.0.9
+repository: https://github.com/luoyi58624/el_codegen/tree/main/packages/el_gen
+issue_tracker: https://github.com/luoyi58624/el_codegen/issues
 
 environment:
   sdk: ^3.14.0

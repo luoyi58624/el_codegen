@@ -7,3 +7,49 @@ environment:
 workspace:
   - packages/el_annotation
   - packages/el_gen
+
+dev_dependencies:
+  melos: ^8.10.2
+
+melos:
+  repository: https://github.com/luoyi58624/el_codegen
+  # 只管理 workspace 成员，不把根工程或相邻独立仓库作为包。
+  ide:
+    intellij:
+      enabled: false
+  command:
+    analyze:
+      fatalInfos: true
+      noPub: true
+    test:
+      concurrency: 1
+      noPub: true
+    run:
+      noSelect: true
+    version:
+      mode: independent
+      # 本地升版不自动拉取远端标签。
+      fetchTags: false
+      message: |
+        chore(release): 发布工作区版本
+
+        {new_package_versions}
+  scripts:
+    format:check:
+      description: 检查所有成员的 Dart 格式，不修改文件。
+      run: dart run melos format --output=none --set-exit-if-changed
+    generate:
+      description: 按依赖顺序生成声明了 build_runner 的成员代码。
+      exec:
+        command: dart run build_runner build
+        concurrency: 1
+        orderDependents: true
+        failFast: true
+      packageFilters:
+        dependsOn: build_runner
+    check:
+      description: 依次检查格式、静态诊断和测试。
+      steps:
+        - format:check
+        - dart run melos analyze
+        - dart run melos test

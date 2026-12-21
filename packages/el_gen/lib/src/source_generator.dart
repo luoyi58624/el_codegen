@@ -27,24 +27,14 @@ class _SourceGenerator extends GeneratorForAnnotation<ElSourceGenerator> {
   }
 
   @override
-  Future<String> generateForAnnotatedElement(
-    Element element,
-    ConstantReader annotation,
-    BuildStep buildStep,
-  ) async {
+  Future<String> generateForAnnotatedElement(Element element, ConstantReader annotation, BuildStep buildStep) async {
     if (element is! ClassElement) {
-      throw InvalidGenerationSourceError(
-        '@ElSourceGenerator 只能标记类声明。',
-        element: element,
-      );
+      throw InvalidGenerationSourceError('@ElSourceGenerator 只能标记类声明。', element: element);
     }
 
     final node = await buildStep.resolver.astNodeFor(element.firstFragment);
     if (node is! ClassDeclaration) {
-      throw InvalidGenerationSourceError(
-        '无法读取 `${element.name}` 的类声明源码。',
-        element: element,
-      );
+      throw InvalidGenerationSourceError('无法读取 `${element.name}` 的类声明源码。', element: element);
     }
 
     final asset = await buildStep.resolver.assetIdForElement(element);
@@ -58,17 +48,12 @@ class _SourceGenerator extends GeneratorForAnnotation<ElSourceGenerator> {
 
 bool _isValidIdentifier(String name) {
   if (name.isEmpty) return false;
-  final result = parseString(
-    content: 'String get $name => "";',
-    throwIfDiagnostics: false,
-  );
+  final result = parseString(content: 'String get $name => "";', throwIfDiagnostics: false);
   if (result.errors.isNotEmpty || result.unit.declarations.length != 1) {
     return false;
   }
   final declaration = result.unit.declarations.single;
-  return declaration is FunctionDeclaration &&
-      declaration.isGetter &&
-      declaration.name.lexeme == name;
+  return declaration is FunctionDeclaration && declaration.isGetter && declaration.name.lexeme == name;
 }
 
 String _dartString(String value) => jsonEncode(value).replaceAll(r'$', r'\$');

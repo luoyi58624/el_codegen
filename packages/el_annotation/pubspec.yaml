@@ -2,6 +2,8 @@ name: el_annotation
 description: Dart annotations, serialization contracts and lightweight runtime helpers for model and source code generation with el_gen.
 version: 0.0.1
 resolution: workspace
+repository: https://github.com/luoyi58624/el_codegen/tree/main/packages/el_annotation
+issue_tracker: https://github.com/luoyi58624/el_codegen/issues
 
 environment:
   sdk: ^3.14.0
